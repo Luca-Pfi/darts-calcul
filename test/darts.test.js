@@ -31,13 +31,25 @@ test('double out', () => {
   assert.equal(j(100, 'T20'), 'open');
 });
 
-test('tirages', () => {
-  for (let l = 1; l <= 3; l++) for (let i = 0; i < 3000; i++) {
-    const q = D.possible(l);
-    assert.equal(D.canFinish(q.score, q.darts), q.answer);
-    assert.ok(D.canFinish(D.finishScore(l)));
-    const s = D.rand(8, 501);
-    assert.ok(s - D.sum(D.safeVisit(s, l)) >= 2);
-    for (const d of D.visit(l)) assert.deepEqual(D.parse(D.label(d)), d);
+test('déviation : toujours fermable avec les deux fléchettes restantes', () => {
+  for (let l = 1; l <= 3; l++) for (let i = 0; i < 2000; i++) {
+    const q = D.deviation(l), left = q.score - D.value(q.hit);
+    assert.equal(D.judge(q.score, [q.hit, ...D.route(left, 2)]), 'win');
+  }
+});
+
+test('choix : un seul chemin juste sur quatre', () => {
+  for (let l = 1; l <= 3; l++) for (let i = 0; i < 2000; i++) {
+    const q = D.choices(l);
+    assert.equal(q.options.length, 4);
+    assert.deepEqual(q.options.filter(o => D.judge(q.score, o) === 'win'), [q.good]);
+  }
+});
+
+test('préparation : la cible est atteignable', () => {
+  for (let l = 1; l <= 3; l++) for (let i = 0; i < 1000; i++) {
+    const q = D.setup(l), r = D.reach(q.score - q.target);
+    assert.ok(q.score > 170 && r.length <= 3);
+    assert.equal(D.judge(q.score, r, q.target), 'win');
   }
 });

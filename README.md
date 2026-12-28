@@ -1,22 +1,24 @@
 # 501 double out
 
-Entraînement au calcul pour les fléchettes.
+Combien il me reste, quel chemin je prends.
+
+En ligne : https://luca-pfi.github.io/darts-calcul/
 
 | Exercice | But |
 | --- | --- |
-| Volée | Additionner les trois fléchettes |
-| Reste | Soustraire la volée du score |
-| Finish | Toucher la cible pour fermer sur un double |
-| Possible ? | Dire si le score se ferme avec 1, 2 ou 3 fléchettes |
-| Leg complet | De 501 à 0, puis le finish |
+| Chemin | Tracer le finish sur la cible |
+| Choix | Trouver le seul chemin juste parmi quatre |
+| Compléter | Trouver la fléchette manquante |
+| Déviation | La première a dévié : finir avec les deux restantes |
+| Préparer | Trop haut pour finir : laisser le score demandé |
 
-Trois niveaux. Au niveau 3, les fléchettes se lisent uniquement sur la cible.
+Niveaux : 41–80, 81–120, 121–170. Pour Préparer, on part de plus de 170.
 
 ## Lancer
 
 Ouvrir `index.html` dans un navigateur. Rien à installer.
 
-Au clavier : chiffres et Entrée ; `T20` puis Entrée pour une fléchette ; `O` / `N` ; Échap pour revenir au menu.
+Au clavier : `T20` puis Entrée pour une fléchette ; `1` à `4` pour choisir un chemin ; Échap pour revenir au menu.
 
 ## Tests
 

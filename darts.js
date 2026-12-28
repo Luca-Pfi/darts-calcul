@@ -67,9 +67,11 @@
     }
   }
 
-  // État d'un finish en cours : 'open' | 'win' | 'bust' | 'short'
-  function judge(score, ds) {
+  // État d'un chemin en cours : 'open' | 'win' | 'bust' | 'short'
+  // target > 0 : il faut laisser exactement ce score au lieu de fermer
+  function judge(score, ds, target = 0) {
     const left = score - sum(ds);
+    if (target) return left === target ? 'win' : left < target ? 'bust' : ds.length === 3 ? 'short' : 'open';
     if (left === 0 && ds.length && ds[ds.length - 1].m === 2) return 'win';
     if (left < 2) return 'bust';
     return ds.length === 3 ? 'short' : 'open';
@@ -78,47 +80,82 @@
   const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = list => list[rand(0, list.length - 1)];
 
-  // Fléchette visée sur un triple, avec dispersion sur les voisins
-  function aimed(target) {
-    const i = ORDER.indexOf(target), r = Math.random();
-    const n = r < .68 ? target : ORDER[(i + (r < .84 ? 1 : 19)) % 20];
-    return dart(n, Math.random() < .4 ? 3 : 1);
-  }
-
-  function visit(level) {
-    if (level === 1) return [0, 0, 0].map(() => Math.random() < .2 ? dart(20, 3) : dart(rand(1, 20)));
-    if (level === 2) {
-      const target = pick([20, 20, 19, 18, 17]);
-      return [0, 0, 0].map(() => aimed(target));
-    }
-    return [0, 0, 0].map(() => Math.random() < .5 ? aimed(pick([20, 19, 18, 17, 16])) : pick(ALL));
-  }
-
-  // Volée qui laisse un score jouable (2 ou plus)
-  function safeVisit(score, level) {
-    for (let i = 0; i < 500; i++) {
-      const ds = visit(level);
-      if (score - sum(ds) >= 2) return ds;
-    }
-    return [dart(1), dart(1), dart(1)];
-  }
-
   function range(a, b, keep) {
     const out = [];
     for (let i = a; i <= b; i++) if (keep(i)) out.push(i);
     return out;
   }
+  const shuffle = list => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = rand(0, i);
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
 
   const finishScore = level =>
-    pick(range(...[[2, 60], [61, 120], [121, 170]][level - 1], s => canFinish(s)));
+    pick(range(...[[41, 80], [81, 120], [121, 170]][level - 1], s => canFinish(s)));
 
-  // Autant de « oui » que de « non »
-  function possible(level) {
-    const [darts, a, b] = pick([[[1, 2, 52], [2, 41, 112]], [[2, 90, 112]], [[2, 96, 112], [3, 155, 172]]][level - 1]);
-    const answer = Math.random() < .5;
-    return { darts, answer, score: pick(range(a, b, s => canFinish(s, darts) === answer)) };
+  // La première fléchette rate sa cible : simple au lieu du triple, ou secteur voisin
+  function deviation(level) {
+    for (;;) {
+      const score = finishScore(level), plan = route(score)[0];
+      if (plan.n === 25) continue;
+      const i = ORDER.indexOf(plan.n), near = [ORDER[(i + 1) % 20], ORDER[(i + 19) % 20]];
+      const hits = [dart(near[0]), dart(near[1])];
+      if (plan.m === 3) hits.push(dart(plan.n), dart(plan.n), dart(near[0], 3), dart(near[1], 3));
+      else hits.push(dart(plan.n, 3), dart(plan.n, 2));
+      const ok = hits.filter(d => canFinish(score - value(d), 2));
+      if (ok.length) return { score, hit: pick(ok) };
+    }
   }
 
-  const api = { ORDER, ALL, dart, value, sum, label, parse, canFinish, route, judge, rand, pick, visit, safeVisit, finishScore, possible };
+  // Un seul chemin juste ; les autres tombent à côté ou ne ferment pas sur un double
+  function choices(level) {
+    const score = finishScore(level), good = route(score);
+    const text = ds => ds.map(label).join(' '), seen = new Set([text(good)]), wrong = [];
+    const keep = ds => {
+      if (judge(score, ds) === 'win' || seen.has(text(ds))) return;
+      seen.add(text(ds)); wrong.push(ds);
+    };
+    if (good[0].m !== 2) keep([good[good.length - 1], ...good.slice(1, -1), good[0]]);
+    while (wrong.length < 3) {
+      const ds = good.slice(), k = rand(0, ds.length - 1), d = ds[k];
+      const n = (d.n === 25 ? 20 : d.n) + pick([-3, -2, -1, 1, 2, 3]);
+      if (n < 1 || n > 20) continue;
+      ds[k] = dart(n, d.m);
+      keep(ds);
+    }
+    return { score, good, options: shuffle([good, ...wrong]) };
+  }
+
+  // Trois fléchettes au plus pour marquer exactement `points`, sans viser de double si possible
+  const SAFE = ALL.filter(d => d.m !== 2).sort((a, b) => value(b) - value(a));
+  const ANY = [...SAFE, ...DOUBLES];
+  function reach(points, darts = 3) {
+    const go = (left, n, list) => {
+      for (const d of list) {
+        if (n === 1 ? value(d) === left : value(d) < left) {
+          const rest = n === 1 ? [] : go(left - value(d), n - 1, list);
+          if (rest) return [d, ...rest];
+        }
+      }
+      return null;
+    };
+    for (const list of [SAFE, ANY]) for (let n = 1; n <= darts; n++) {
+      const r = go(points, n, list);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  // Score trop haut pour fermer : quel chemin pour laisser `target` ?
+  function setup(level) {
+    const target = pick([[100, 120], [60, 80], [40, 32, 36, 24]][level - 1]);
+    const max = [220, 230, target + 180][level - 1];
+    return { target, score: pick(range(171, max, s => reach(s - target))) };
+  }
+
+  const api = { ORDER, ALL, dart, value, sum, label, parse, canFinish, route, judge, rand, pick, finishScore, deviation, choices, reach, setup };
   if (typeof module !== 'undefined') module.exports = api; else root.Darts = api;
 })(this);
