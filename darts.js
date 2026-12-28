@@ -1,0 +1,124 @@
+/* Règles et tirages : aucune dépendance au navigateur. */
+(function (root) {
+  'use strict';
+
+  const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+  // Une fléchette : { n: secteur (25 = bull), m: multiplicateur }
+  const dart = (n, m = 1) => ({ n, m });
+  const value = d => d.n * d.m;
+  const sum = ds => ds.reduce((t, d) => t + value(d), 0);
+  const label = d => d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : ['', 'D', 'T'][d.m - 1] + d.n;
+
+  function parse(text) {
+    const t = text.trim().toUpperCase();
+    if (t === 'BULL' || t === 'B' || t === '50' || t === 'D25') return dart(25, 2);
+    const x = /^([SDT]?)(\d{1,2})$/.exec(t);
+    if (!x) return null;
+    const n = +x[2], m = { '': 1, S: 1, D: 2, T: 3 }[x[1]];
+    if (n === 25) return m === 1 ? dart(25) : null;
+    return n >= 1 && n <= 20 ? dart(n, m) : null;
+  }
+
+  const ALL = [dart(25), dart(25, 2)];
+  for (let n = 1; n <= 20; n++) ALL.push(dart(n), dart(n, 2), dart(n, 3));
+  const DOUBLES = ALL.filter(d => d.m === 2);
+
+  // Scores finissables en 1, 2 et 3 fléchettes au plus
+  const CAN = [null, new Set(DOUBLES.map(value))];
+  for (let k = 2; k <= 3; k++) {
+    CAN[k] = new Set(CAN[k - 1]);
+    for (const s of CAN[k - 1]) for (const d of ALL) CAN[k].add(s + value(d));
+  }
+  const canFinish = (score, darts = 3) => CAN[darts].has(score);
+
+  // Finishs conseillés (les scores pairs jusqu'à 40 se ferment en un double)
+  const ROUTES = {};
+  `170 T20 T20 Bull|167 T20 T19 Bull|164 T20 T18 Bull|161 T20 T17 Bull|160 T20 T20 D20|158 T20 T20 D19
+157 T20 T19 D20|156 T20 T20 D18|155 T20 T19 D19|154 T20 T18 D20|153 T20 T19 D18|152 T20 T20 D16|151 T20 T17 D20
+150 T20 T18 D18|149 T20 T19 D16|148 T20 T20 D14|147 T20 T17 D18|146 T20 T18 D16|145 T20 T15 D20|144 T20 T20 D12
+143 T20 T17 D16|142 T20 T14 D20|141 T20 T19 D12|140 T20 T20 D10|139 T20 T13 D20|138 T20 T18 D12|137 T20 T19 D10
+136 T20 T20 D8|135 T20 T17 D12|134 T20 T14 D16|133 T20 T19 D8|132 T20 T16 D12|131 T20 T13 D16|130 T20 T18 D8
+129 T19 T16 D12|128 T18 T14 D16|127 T20 T17 D8|126 T19 T19 D6|125 T18 T13 D16|124 T20 T16 D8|123 T19 T16 D9
+122 T18 T18 D7|121 T20 T11 D14|120 T20 20 D20|119 T19 T12 D13|118 T20 18 D20|117 T20 17 D20|116 T20 16 D20
+115 T20 15 D20|114 T20 14 D20|113 T20 13 D20|112 T20 20 D16|111 T20 19 D16|110 T20 18 D16|109 T20 17 D16
+108 T20 16 D16|107 T19 18 D16|106 T20 14 D16|105 T20 13 D16|104 T18 18 D16|103 T19 14 D16|102 T20 10 D16
+101 T17 18 D16|100 T20 D20|99 T19 10 D16|98 T20 D19|97 T19 D20|96 T20 D18|95 T19 D19|94 T18 D20|93 T19 D18
+92 T20 D16|91 T17 D20|90 T20 D15|89 T19 D16|88 T20 D14|87 T17 D18|86 T18 D16|85 T15 D20|84 T20 D12|83 T17 D16
+82 T14 D20|81 T19 D12|80 T20 D10|79 T19 D11|78 T18 D12|77 T19 D10|76 T20 D8|75 T17 D12|74 T14 D16|73 T19 D8
+72 T16 D12|71 T13 D16|70 T18 D8|69 T19 D6|68 T20 D4|67 T17 D8|66 T10 D18|65 T19 D4|64 T16 D8|63 T13 D12
+62 T10 D16|61 T15 D8|60 20 D20|59 19 D20|58 18 D20|57 17 D20|56 16 D20|55 15 D20|54 14 D20|53 13 D20|52 12 D20
+51 11 D20|50 10 D20|49 17 D16|48 16 D16|47 15 D16|46 6 D20|45 13 D16|44 12 D16|43 3 D20|42 10 D16|41 9 D16
+39 7 D16|37 5 D16|35 3 D16|33 1 D16|31 15 D8|29 13 D8|27 11 D8|25 9 D8|23 7 D8|21 5 D8|19 3 D8|17 1 D8|15 7 D4
+13 5 D4|11 3 D4|9 1 D4|7 3 D2|5 1 D2|3 1 D1`.split(/[|\n]/).forEach(r => {
+    const [s, ...ds] = r.trim().split(' ');
+    ROUTES[s] = ds.map(parse);
+  });
+  for (let n = 1; n <= 20; n++) ROUTES[n * 2] = [dart(n, 2)];
+
+  // Finish en `darts` fléchettes au plus, ou null
+  function route(score, darts = 3) {
+    if (!canFinish(score, darts)) return null;
+    if (ROUTES[score].length <= darts) return ROUTES[score];
+    if (darts === 1) return [DOUBLES.find(d => value(d) === score)];
+    for (const first of [...ALL].sort((a, b) => value(b) - value(a))) {
+      const last = DOUBLES.find(d => value(d) === score - value(first));
+      if (last) return [first, last];
+    }
+  }
+
+  // État d'un finish en cours : 'open' | 'win' | 'bust' | 'short'
+  function judge(score, ds) {
+    const left = score - sum(ds);
+    if (left === 0 && ds.length && ds[ds.length - 1].m === 2) return 'win';
+    if (left < 2) return 'bust';
+    return ds.length === 3 ? 'short' : 'open';
+  }
+
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = list => list[rand(0, list.length - 1)];
+
+  // Fléchette visée sur un triple, avec dispersion sur les voisins
+  function aimed(target) {
+    const i = ORDER.indexOf(target), r = Math.random();
+    const n = r < .68 ? target : ORDER[(i + (r < .84 ? 1 : 19)) % 20];
+    return dart(n, Math.random() < .4 ? 3 : 1);
+  }
+
+  function visit(level) {
+    if (level === 1) return [0, 0, 0].map(() => Math.random() < .2 ? dart(20, 3) : dart(rand(1, 20)));
+    if (level === 2) {
+      const target = pick([20, 20, 19, 18, 17]);
+      return [0, 0, 0].map(() => aimed(target));
+    }
+    return [0, 0, 0].map(() => Math.random() < .5 ? aimed(pick([20, 19, 18, 17, 16])) : pick(ALL));
+  }
+
+  // Volée qui laisse un score jouable (2 ou plus)
+  function safeVisit(score, level) {
+    for (let i = 0; i < 500; i++) {
+      const ds = visit(level);
+      if (score - sum(ds) >= 2) return ds;
+    }
+    return [dart(1), dart(1), dart(1)];
+  }
+
+  function range(a, b, keep) {
+    const out = [];
+    for (let i = a; i <= b; i++) if (keep(i)) out.push(i);
+    return out;
+  }
+
+  const finishScore = level =>
+    pick(range(...[[2, 60], [61, 120], [121, 170]][level - 1], s => canFinish(s)));
+
+  // Autant de « oui » que de « non »
+  function possible(level) {
+    const [darts, a, b] = pick([[[1, 2, 52], [2, 41, 112]], [[2, 90, 112]], [[2, 96, 112], [3, 155, 172]]][level - 1]);
+    const answer = Math.random() < .5;
+    return { darts, answer, score: pick(range(a, b, s => canFinish(s, darts) === answer)) };
+  }
+
+  const api = { ORDER, ALL, dart, value, sum, label, parse, canFinish, route, judge, rand, pick, visit, safeVisit, finishScore, possible };
+  if (typeof module !== 'undefined') module.exports = api; else root.Darts = api;
+})(this);
