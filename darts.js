@@ -8,7 +8,7 @@
   const dart = (n, m = 1) => ({ n, m });
   const value = d => d.n * d.m;
   const sum = ds => ds.reduce((t, d) => t + value(d), 0);
-  const label = d => d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : ['', 'D', 'T'][d.m - 1] + d.n;
+  const label = d => d.n === 0 ? 'Raté' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : ['', 'D', 'T'][d.m - 1] + d.n;
 
   function parse(text) {
     const t = text.trim().toUpperCase();
@@ -106,7 +106,7 @@
       if (plan.m === 3) hits.push(dart(plan.n), dart(plan.n), dart(near[0], 3), dart(near[1], 3));
       else hits.push(dart(plan.n, 3), dart(plan.n, 2));
       const ok = hits.filter(d => canFinish(score - value(d), 2));
-      if (ok.length) return { score, hit: pick(ok) };
+      if (ok.length) return { score, aim: plan, hit: pick(ok) };
     }
   }
 
@@ -149,13 +149,6 @@
     return null;
   }
 
-  // Score trop haut pour fermer : quel chemin pour laisser `target` ?
-  function setup(level) {
-    const target = pick([[100, 120], [60, 80], [40, 32, 36, 24]][level - 1]);
-    const max = [220, 230, target + 180][level - 1];
-    return { target, score: pick(range(171, max, s => reach(s - target))) };
-  }
-
-  const api = { ORDER, ALL, dart, value, sum, label, parse, canFinish, route, judge, rand, pick, finishScore, deviation, choices, reach, setup };
+  const api = { ORDER, ALL, dart, value, sum, label, parse, canFinish, route, judge, rand, pick, finishScore, deviation, choices, shuffle, reach };
   if (typeof module !== 'undefined') module.exports = api; else root.Darts = api;
 })(this);

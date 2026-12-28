@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const D = require('../darts.js');
+const S = require('../strategie.js');
+S.load(require('../volees.js'));
+const C = require('../scenarios.js');
 
 test('scores finissables', () => {
   const no = [];
@@ -46,10 +49,30 @@ test('choix : un seul chemin juste sur quatre', () => {
   }
 });
 
-test('préparation : la cible est atteignable', () => {
-  for (let l = 1; l <= 3; l++) for (let i = 0; i < 1000; i++) {
-    const q = D.setup(l), r = D.reach(q.score - q.target);
-    assert.ok(q.score > 170 && r.length <= 3);
-    assert.equal(D.judge(q.score, r, q.target), 'win');
+test('règles de placement retrouvées avec une fléchette en main', () => {
+  const aim = s => D.label(C.advice(s, s, 1).aim);
+  for (const s of [179, 183, 186, 189]) assert.equal(aim(s), 'T19');
+  for (const s of [182, 185, 188]) assert.equal(aim(s), 'T18');
+  for (let s = 171; s <= 230; s++) if (![179, 183, 186, 189, 182, 185, 188].includes(s)) assert.equal(aim(s), 'T20', String(s));
+});
+
+test('situations cohérentes', () => {
+  for (let l = 1; l <= 3; l++) for (let i = 0; i < 40; i++) {
+    const s = C.situation({ thrown: [0, 1, 2], level: l });
+    assert.equal(s.start - D.sum(C.hits(s)), s.cur);
+    assert.equal(s.k, 3 - s.thrown.length);
+    const d = C.duel(l, { thrown: [1, 2] }), a = C.advice(d.start, d.cur, d.k);
+    assert.equal(d.options.length, 4);
+    assert.equal(d.options.filter(o => C.accepts(a, o, l)).length, 1);
+    const v = C.leave(l, [0, 1, 2]);
+    assert.ok(D.reach(v.cur - v.target, v.k).length <= v.k);
+    const g = C.goodVisit();
+    assert.deepEqual(g.options.filter(o => D.canFinish(g.start - D.sum(o))), [g.good]);
+    const o = C.oddOne();
+    assert.deepEqual(o.options.filter(x => !D.canFinish(x)), [o.good]);
+    const r = C.remaining(l);
+    assert.equal(new Set(r.options).size, 4);
+    const y = C.still(l);
+    assert.equal(D.canFinish(y.cur, y.k), y.answer);
   }
 });

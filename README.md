@@ -6,13 +6,19 @@ En ligne : https://luca-pfi.github.io/darts-calcul/
 
 | Exercice | But |
 | --- | --- |
-| Chemin | Tracer le finish sur la cible |
-| Choix | Trouver le seul chemin juste parmi quatre |
-| Compléter | Trouver la fléchette manquante |
-| Déviation | La première a dévié : finir avec les deux restantes |
-| Préparer | Trop haut pour finir : laisser le score demandé |
+| Placement | Dès la 2e volée : où viser, quel score laisser |
+| En pleine volée | Simple au lieu du triple : recalculer et choisir la suite |
+| Finish | Tracer, choisir ou compléter la route |
+| Leg | De la 2e volée au double, chaque visée est jugée |
+| Mélange | Toutes les questions |
 
-Niveaux : 41–80, 81–120, 121–170. Pour Préparer, on part de plus de 170.
+Chaque série alterne plusieurs formes de questions. La page Repères réunit les règles de placement et les tableaux de routes.
+
+Trois niveaux : finishs plus hauts, plus de pièges, moins d'aide.
+
+## Conseils de visée
+
+`strategie.js` compare toutes les cibles pour un amateur correct : un triple visé donne 30 % de triples et 50 % de simples. Il minimise le nombre de volées, avec une pénalité quand une volée commence sans finish possible. Pour changer ces hypothèses, modifier le fichier puis lancer `node outils/calculer.js`.
 
 ## Lancer
 

@@ -19,7 +19,7 @@
     `M${pt(b, c - 9)}A${b} ${b} 0 0 1 ${pt(b, c + 9)}L${pt(a, c + 9)}A${a} ${a} 0 0 0 ${pt(a, c - 9)}Z`;
 
   function create(onPick) {
-    const svg = el('svg', { viewBox: '-200 -200 400 400', class: 'board', role: 'img', 'aria-label': 'Cible' });
+    const svg = el('svg', { viewBox: '-200 -200 400 400', preserveAspectRatio: 'xMidYMin meet', class: 'board', role: 'img', 'aria-label': 'Cible' });
     el('circle', { r: R.edge, class: 'edge' }, svg);
     const seg = (d, shape, attrs) => {
       const e = el(shape, attrs, svg);
@@ -50,6 +50,7 @@
       return at(between(a, b), Darts.ORDER.indexOf(d.n) * 18 + between(-5, 5));
     }
     function add(d, delay = 0) {
+      if (!d.n) return;   // hors cible
       // Évite que deux fléchettes se recouvrent
       let best, far = -1;
       for (let i = 0; i < 30; i++) {
