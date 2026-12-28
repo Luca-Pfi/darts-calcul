@@ -1,24 +1,40 @@
 /* Où viser ? Compare les cibles selon le nombre moyen de volées pour finir le leg. */
 (function (root) {
   'use strict';
-  const D = typeof module !== 'undefined' ? require('./darts.js') : root.Darts;
+  const node = typeof module !== 'undefined';
+  const D = node ? require('./darts.js') : root.Darts;
   const MISS = { n: 0, m: 0 };
   // Commencer une volée sans finish possible laisse une volée libre à l'adversaire
   const NO_FINISH = .3;
 
-  // Joueur amateur correct : ce que touche une fléchette selon la cible visée
-  function outcomes(aim) {
+  // Réussite selon la moyenne sur 3 fléchettes (calée par simulation, voir outils/simuler.js)
+  const PLAYERS = {
+    80: { triple: .35, double: .35, bull: [.2, .35], outer: [.12, .45] },
+    90: { triple: .44, double: .4, bull: [.25, .37], outer: [.14, .5] },
+    100: { triple: .53, double: .47, bull: [.3, .38], outer: [.16, .55] },
+  };
+
+  // Ce que touche une fléchette selon la cible visée
+  function outcomes(aim, P) {
     if (aim.n === 25) {
-      const [b, o] = aim.m === 2 ? [.2, .35] : [.12, .45];
+      const [b, o] = aim.m === 2 ? P.bull : P.outer;
       return [[b, D.dart(25, 2)], [o, D.dart(25)], ...D.ORDER.map(n => [(1 - b - o) / 20, D.dart(n)])];
     }
     const i = D.ORDER.indexOf(aim.n), a = D.ORDER[(i + 1) % 20], b = D.ORDER[(i + 19) % 20], n = aim.n;
     const near = (p, m) => [[p, D.dart(a, m)], [p, D.dart(b, m)]];
-    if (aim.m === 3) return [[.3, D.dart(n, 3)], [.5, D.dart(n)], ...near(.07, 1), ...near(.03, 3)];
-    if (aim.m === 2) return [[.3, D.dart(n, 2)], [.25, D.dart(n)], [.37, MISS], ...near(.03, 2), ...near(.01, 1)];
+    if (aim.m === 3) return [[P.triple, D.dart(n, 3)], [.8 - P.triple, D.dart(n)], ...near(.07, 1), ...near(.03, 3)];
+    if (aim.m === 2) return [[P.double, D.dart(n, 2)], [.25, D.dart(n)], [.67 - P.double, MISS], ...near(.03, 2), ...near(.01, 1)];
     return [[.9, D.dart(n)], [.02, D.dart(n, 3)], [.02, D.dart(n, 2)], ...near(.03, 1)];
   }
-  const TABLE = D.ALL.map(aim => ({ aim, out: outcomes(aim).map(([p, d]) => [p, D.value(d), d.m === 2, d]) }));
+  const tableFor = P => D.ALL.map(aim => ({ aim, out: outcomes(aim, P).map(([p, d]) => [p, D.value(d), d.m === 2, d]) }));
+
+  let TABLE, values;
+  const data = node ? null : root.VOLEES;
+  // Choisit le joueur : 80, 90 ou 100 de moyenne
+  function use(average, all = data) {
+    TABLE = tableFor(PLAYERS[average]);
+    values = all && all[average];
+  }
 
   // V[s] : volées restantes en moyenne en début de volée. Renvoie le coût d'une visée.
   function visitCost(V, start) {
@@ -57,9 +73,6 @@
     return V;
   }
 
-  let values = typeof module !== 'undefined' ? null : root.VOLEES;
-  const load = v => { values = v; };
-
   // Cibles classées ; `loss` = volées perdues par rapport à la meilleure
   function rank(start, cur, k) {
     const q = visitCost(values, start);
@@ -68,7 +81,7 @@
   }
 
   // La cible à conseiller : la meilleure, T20 en cas de quasi-égalité, sans cible exotique
-  const odd = d => d.n === 20 && d.m === 3 ? -.03 : d.n === 25 ? .01 : d.m === 3 && d.n < 14 ? .04 : 0;
+  const odd = d => d.n === 20 && d.m === 3 ? -.04 : d.n === 25 ? .01 : d.m === 3 && d.n < 14 ? .04 : 0;
   const advise = ranked => ranked.reduce((a, b) => b.loss + odd(b.aim) < a.loss + odd(a.aim) ? b : a).aim;
 
   function throwAt(aim) {
@@ -78,6 +91,6 @@
     return out[0][3];
   }
 
-  const api = { MISS, solve, load, rank, advise, throwAt };
-  if (typeof module !== 'undefined') module.exports = api; else root.Strategie = api;
+  const api = { MISS, PLAYERS, use, solve, rank, advise, throwAt };
+  if (node) module.exports = api; else root.Strategie = api;
 })(this);

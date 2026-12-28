@@ -19,6 +19,10 @@
     set(k, v) { try { localStorage.setItem('501:' + k, JSON.stringify(v)); } catch { /* indisponible */ } },
   };
   let level = [1, 2, 3].includes(store.get('level')) ? store.get('level') : 1;
+  let average = [80, 90, 100].includes(store.get('average')) ? store.get('average') : 80;
+  function setAverage(a) { average = a; Strategie.use(a); C.use(a); }
+  setAverage(average);
+  const bestKey = (id, l) => `best:${id}:${l}` + (average === 80 ? '' : ':' + average);
 
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
@@ -42,14 +46,18 @@
   /* ---------- Accueil ---------- */
   function home() {
     const list = h('nav', { className: 'games' });
-    const levels = h('div', { className: 'levels', role: 'group', 'aria-label': 'Niveau' });
+    const settings = h('div', { className: 'settings' });
+    const group = (name, values, current, set) => h('div', { className: 'levels', role: 'group', 'aria-label': name },
+      h('span', {}, name), ...values.map(v => h('button', {
+        type: 'button', 'aria-pressed': String(v === current),
+        onclick() { set(v); fill(); settings.querySelector(`[aria-label=${name}] [aria-pressed=true]`).focus(); },
+      }, String(v))));
     function fill() {
-      levels.replaceChildren(h('span', {}, 'Niveau'), ...[1, 2, 3].map(l => h('button', {
-        type: 'button', 'aria-pressed': String(l === level),
-        onclick() { level = l; store.set('level', l); fill(); levels.querySelectorAll('button')[l - 1].focus(); },
-      }, String(l))));
+      settings.replaceChildren(
+        group('Niveau', [1, 2, 3], level, v => { level = v; store.set('level', v); }),
+        group('Moyenne', [80, 90, 100], average, v => { setAverage(v); store.set('average', v); }));
       list.replaceChildren(...Object.entries(GAMES).map(([id, g]) => {
-        const best = store.get(`best:${id}:${level}`);
+        const best = store.get(bestKey(id, level));
         return h('a', { href: '#' + id },
           h('b', {}, g.name), h('span', { className: 'hint' }, g.hint),
           h('span', { className: 'best' }, best ? `${best.ok}/${best.total} · ${clock(best.ms)}` : ''));
@@ -61,7 +69,7 @@
     board.show([D.dart(20, 3), D.dart(20, 3), D.dart(25, 2)]);
     app.className = 'home';
     app.replaceChildren(
-      h('div', { className: 'menu' }, h('h1', {}, '501 ', h('small', {}, 'double out')), levels, list),
+      h('div', { className: 'menu' }, h('h1', {}, '501 ', h('small', {}, 'double out')), settings, list),
       h('div', { className: 'art' }, board.svg));
   }
 
@@ -355,7 +363,7 @@
         bar.style.width = (501 - leg.cur) / 501 * 100 + '%';
       });
     }
-    if (isLeg) { leg.start = leg.cur = 501 - D.pick([60, 81, 85, 100, 100, 121, 140]); }
+    if (isLeg) { leg.start = leg.cur = 501 - C.visitScore(); }
 
     // Toutes les formes passent avant qu'une revienne
     let bag = [];
@@ -384,7 +392,7 @@
     function end() {
       stop();
       onKey = null;
-      const key = `best:${id}:${lv}`, old = store.get(key);
+      const key = bestKey(id, lv), old = store.get(key);
       const now = { ok: good, total: done, ms: Math.round(spent) }, rate = r => r.ok / r.total;
       const record = good > 0 && (!old || rate(now) > rate(old) || (rate(now) === rate(old) && now.ms < old.ms));
       if (record) store.set(key, now);
@@ -413,7 +421,7 @@
   function router() {
     stop(); stop = () => {}; onKey = null;
     const id = location.hash.slice(1);
-    if (Object.hasOwn(GAMES, id)) play(id); else if (id === 'reperes') Reperes.show(app); else home();
+    if (Object.hasOwn(GAMES, id)) play(id); else if (id === 'reperes') Reperes.show(app, average); else home();
     scrollTo(0, 0);
   }
   addEventListener('hashchange', router);

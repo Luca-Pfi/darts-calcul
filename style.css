@@ -55,9 +55,10 @@ button.main { background: var(--brass); color: #221a05; }
 .home h1 { font-size: clamp(6rem, 13vw, 10rem); line-height: .85; letter-spacing: -.03em; }
 .home h1 small { display: block; font-size: 1.75rem; line-height: 1.2; letter-spacing: 0; font-weight: 500; color: var(--dim); margin-top: 10px; }
 .art { max-height: calc(100dvh - 32px); aspect-ratio: 1; justify-self: center; width: 100%; }
-.levels { display: flex; align-items: center; gap: 8px; margin: 32px 0 16px; }
-.levels span { margin-right: 8px; color: var(--dim); }
-.levels button { min-height: 44px; width: 48px; padding: 0; }
+.levels { display: flex; align-items: center; gap: 8px; margin: 0; }
+.settings { display: grid; gap: 8px; margin: 28px 0 16px; }
+.levels span { width: 78px; color: var(--dim); }
+.levels button { min-height: 44px; width: 56px; padding: 0; }
 .levels [aria-pressed=true], .levels [aria-pressed=true]:enabled:hover { background: var(--chalk); color: var(--baize); }
 .games a {
   display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px;

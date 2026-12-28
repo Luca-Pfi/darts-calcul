@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const D = require('../darts.js');
 const S = require('../strategie.js');
-S.load(require('../volees.js'));
+const V = require('../volees.js');
+S.use(80, V);
 const C = require('../scenarios.js');
 
 test('scores finissables', () => {
@@ -50,14 +51,18 @@ test('choix : un seul chemin juste sur quatre', () => {
 });
 
 test('règles de placement retrouvées avec une fléchette en main', () => {
-  const aim = s => D.label(C.advice(s, s, 1).aim);
-  for (const s of [179, 183, 186, 189]) assert.equal(aim(s), 'T19');
-  for (const s of [182, 185, 188]) assert.equal(aim(s), 'T18');
-  for (let s = 171; s <= 230; s++) if (![179, 183, 186, 189, 182, 185, 188].includes(s)) assert.equal(aim(s), 'T20', String(s));
+  for (const average of [80, 90, 100]) {
+    S.use(average, V);
+    const aim = s => D.label(C.advice(s, s, 1).aim);
+    for (const s of [179, 183, 186, 189]) assert.equal(aim(s), 'T19');
+    for (const s of [182, 185, 188]) assert.equal(aim(s), 'T18');
+    for (let s = 171; s <= 230; s++) if (![179, 183, 186, 189, 182, 185, 188].includes(s)) assert.equal(aim(s), 'T20', String(s));
+  }
 });
 
 test('situations cohérentes', () => {
-  for (let l = 1; l <= 3; l++) for (let i = 0; i < 40; i++) {
+  for (const average of [80, 90, 100]) for (let l = 1; l <= 3; l++) for (let i = 0; i < 25; i++) {
+    if (!i) { S.use(average, V); C.use(average); }
     const s = C.situation({ thrown: [0, 1, 2], level: l });
     assert.equal(s.start - D.sum(C.hits(s)), s.cur);
     assert.equal(s.k, 3 - s.thrown.length);

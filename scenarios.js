@@ -24,12 +24,17 @@
   }
   const accepts = (a, d, level) => same(d, a.aim) || (!!a.usual && same(d, a.usual)) || a.loss(d) <= TOLERANCE[level];
 
+  // Volées marquées : un meilleur joueur en rate moins
+  let visits = VISITS;
+  const use = average => { visits = VISITS.slice({ 80: 0, 90: 3, 100: 6 }[average]); };
+  const visitScore = () => pick(visits);
+
   // Situation de match : on arrive à la volée `visit` avec `start`, `thrown` déjà jouées
   function situation({ thrown: wanted, min = 41, max = 461, level, trap = Math.random() < TRAPS[level] }) {
     for (let tries = 0; ; tries++) {
       const visit = rand(2, 5);
       let start = 501;
-      for (let i = 1; i < visit; i++) start -= pick(VISITS);
+      for (let i = 1; i < visit; i++) start -= visitScore();
       const n = pick(wanted), thrown = [];
       if (start < 41) continue;
       let cur = start;
@@ -119,6 +124,6 @@
   }
   const s2 = level => [0, 125, 120, 116][level];
 
-  const api = { advice, accepts, situation, hits, duel, leave, goodVisit, oddOne, remaining, still };
+  const api = { use, visitScore, advice, accepts, situation, hits, duel, leave, goodVisit, oddOne, remaining, still };
   if (node) module.exports = api; else root.Scenarios = api;
 })(this);

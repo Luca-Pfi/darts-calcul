@@ -31,7 +31,7 @@
       tiles: () => range(99, 170).reverse().filter(s => !D.canFinish(s, 2)).map(s => { const r = D.route(s); return [s, r ? words(r) : '—', r]; }),
     },
     'Dernière fléchette': {
-      lead: 'Il reste une fléchette : où viser, puis ce que laissent le triple et le simple.',
+      lead: 'Moyenne {m}. Il reste une fléchette : où viser, puis ce que laissent le triple et le simple.',
       tiles: () => range(171, 230).map(s => {
         const a = C.advice(s, s, 1).aim, show = n => D.canFinish(n) ? n : '—';
         return [s, `${D.label(a)}\n${show(s - D.value(a))} / ${show(s - a.n)}`, [a]];
@@ -53,7 +53,7 @@
     return e;
   }
 
-  function show(app) {
+  function show(app, average) {
     const board = Board.create(), side = el('div', { className: 'side' }, board.svg);
     const content = el('section', { className: 'content' }), tabs = el('nav', { className: 'tabs' });
     function open(name) {
@@ -74,7 +74,7 @@
         };
         return b;
       }));
-      content.replaceChildren(el('p', { className: 'lead' }, TABS[name].lead), tiles);
+      content.replaceChildren(el('p', { className: 'lead' }, TABS[name].lead.replace('{m}', average)), tiles);
     }
     tabs.append(...Object.keys(TABS).map(n => el('button', { type: 'button', onclick: () => open(n) }, n)));
     const back = el('a', { href: '#', className: 'back' }, '←');
